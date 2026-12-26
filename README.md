@@ -6,7 +6,7 @@ Practice chess openings by playing them. Runs in the browser, no account, no ser
 - Explanation for every move, common opponent mistakes and how to punish them
 - Spaced repetition
 - Stockfish takes over after the book if you want to play on
-- Progress stays in your browser
+- Progress stays in your browser, export and import it in Settings
 
 ## Run locally
 
@@ -29,3 +29,4 @@ Included in `vendor/`:
 - [Stockfish.js](https://github.com/nmrugg/stockfish.js) 10.0.2, GPL-3.0
 - [Chessground](https://github.com/lichess-org/chessground) 9.2.1, GPL-3.0-or-later
 - [chess.js](https://github.com/jhlywa/chess.js) 1.4.0, BSD-2-Clause
+- [Archivo](https://github.com/Omnibus-Type/Archivo) and [Inter](https://github.com/rsms/inter) fonts, OFL-1.1

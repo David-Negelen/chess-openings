@@ -9,9 +9,10 @@
 <meta name="apple-mobile-web-app-title" content="Openings">
 <title>Opening trainer</title>
 <meta name="claude:search" content="A chess openings trainer where you play your repertoire move by move on a board while the opponent picks popular book replies. Wrong moves are corrected with an arrow and a short explanation, Stockfish takes over when the book ends, and spaced repetition brings back lines you missed. Includes a library of about 25 openings for White and Black with learn, practice and review modes.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+@font-face{font-family:Archivo;font-weight:700 800;font-display:swap;src:url(vendor/archivo.woff2) format('woff2')}
+@font-face{font-family:Inter;font-weight:400 600;font-display:swap;src:url(vendor/inter.woff2) format('woff2')}
+</style>
 <link rel="stylesheet" href="vendor/chessground.base.css">
 <link rel="stylesheet" href="vendor/chessground.cburnett.css">
 <style>
@@ -170,6 +171,9 @@ h2{font-size:34px;font-weight:800}
 .card .bar{height:4px}
 #moves:empty::before{content:"No moves yet";color:var(--mute);grid-column:1/-1}
 .meta{font-size:14px;color:var(--mute)}
+.chk input{flex:none}
+.ask{border:1px solid var(--acc);border-radius:8px;padding:12px}.ask p{margin:0 0 10px}
+#imp-alt summary{cursor:pointer;font-weight:600;font-size:14px;color:var(--acc)}#imp-alt[open]>*+*{margin-top:10px}
 
 /* library */
 .libtop{display:flex;flex-wrap:wrap;gap:12px 16px;align-items:center;margin-bottom:22px}
@@ -350,10 +354,16 @@ textarea{min-height:110px;font:13px/1.4 ui-monospace,Menlo,monospace}
    </div>
    <div class="box">
     <h3>Backup</h3>
-    <p class="meta" style="margin:0" id="sync-msg">Progress is saved in this browser. Copy it to keep a backup or move it to another device, then paste it back here to restore.</p>
-    <div class="row"><button class="btn" id="exp-copy">Copy progress</button><span class="meta" id="exp-msg"></span></div>
-    <textarea id="imp-text" placeholder="Paste a backup here" aria-label="Backup to import"></textarea>
-    <div class="row"><button class="btn" id="imp-go">Import backup</button><button class="btn" id="reset">Reset all progress</button><span class="meta" id="imp-msg"></span></div>
+    <p class="meta" style="margin:0" id="sync-msg">Progress is saved only in this browser. Export it to keep a backup or to continue on another device.</p>
+    <div class="row"><button class="btn" id="exp-file">Export progress</button><button class="btn" id="imp-pick">Import progress</button><input type="file" id="imp-file" accept=".json,application/json" hidden></div>
+    <div class="ask" id="imp-ask" hidden><p id="imp-sum"></p><div class="row"><button class="btn pri" id="imp-yes">Replace my progress</button><button class="btn" id="imp-no">Cancel</button></div></div>
+    <p class="meta" style="margin:0" id="imp-msg" role="status"></p>
+    <details id="imp-alt"><summary>Copy and paste instead</summary>
+     <div class="row"><button class="btn sm" id="exp-copy">Copy progress</button></div>
+     <textarea id="imp-text" placeholder="Paste a backup here" aria-label="Backup to import"></textarea>
+     <div class="row"><button class="btn sm" id="imp-go">Import pasted text</button></div>
+    </details>
+    <div class="row"><button class="btn quiet" id="reset">Reset all progress</button></div>
    </div>
   </div>
  </section>
@@ -397,7 +407,7 @@ function merge(a, b) {
 function syncMsg() {
   const el = $('sync-msg'); if (!el || !SYNC_ON) return;
   const t = SYNC.at ? new Date(SYNC.at).toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'}) : '';
-  el.textContent = SYNC.off ? 'The Mac isn’t reachable right now. Progress is kept on this device and syncs when it’s back.' : SYNC.on ? `Progress syncs with the Mac, so every device on your network shares it${t ? ` (last sync ${t})` : ''}. Copy it below for an extra backup.` : 'Connecting to the Mac…';
+  el.textContent = SYNC.off ? 'The Mac isn’t reachable right now. Progress is kept on this device and syncs when it’s back.' : SYNC.on ? `Progress syncs with the Mac, so every device on your network shares it${t ? ` (last sync ${t})` : ''}. Export it for an extra backup.` : 'Connecting to the Mac…';
 }
 function refreshAfterSync() { updateBadge(); renderPage(); syncMsg(); }
 function apply(d) {
@@ -1109,15 +1119,45 @@ $('set-notes').onchange = e => setv('notes', e.target.checked);
 $('set-eval').onchange = e => setv('eval', e.target.checked);
 $('set-sound').onchange = e => setv('sound', e.target.checked);
 $('set-engine').onchange = e => setv('engine', e.target.checked);
-$('exp-copy').onclick = async () => { try { await navigator.clipboard.writeText(JSON.stringify(store)); $('exp-msg').textContent = 'Copied to clipboard.'; } catch { $('imp-text').value = JSON.stringify(store); $('exp-msg').textContent = 'Copy blocked: the backup is in the box below, copy it from there.'; } };
-$('imp-go').onclick = () => {
-  try { const d = JSON.parse($('imp-text').value); if (!d || typeof d !== 'object' || !d.srs) throw 0; store = {...norm(d), epoch: Date.now()}; findTrained(); save(); updateBadge(); renderSettings(); $('imp-msg').textContent = 'Backup restored.'; $('imp-text').value = ''; }
-  catch { $('imp-msg').textContent = 'That doesn’t look like a backup from this trainer.'; }
+const impMsg = t => { $('imp-msg').textContent = t; };
+const lineCount = n => n === 1 ? '1 trained line' : n + ' trained lines';
+let pending = null;
+const isObj = x => !!x && typeof x === 'object' && !Array.isArray(x);
+const mapOf = (o, f) => Object.fromEntries(Object.entries(isObj(o) ? o : {}).filter(([k]) => k !== '__proto__').map(([k, v]) => [k, f(v)]).filter(([, v]) => v !== undefined));
+const flag = v => typeof v === 'boolean' ? v : undefined;
+const nums = (...req) => v => { if (!isObj(v)) return; const o = mapOf(v, x => Number.isFinite(x) || typeof x === 'boolean' ? x : undefined); return req.every(k => Number.isFinite(o[k])) ? o : undefined; };
+// backups come from files, so only known fields with the right types get in
+function readBackup(text) {
+  const d = JSON.parse(text);
+  if (!isObj(d) || !isObj(d.srs)) throw 0;
+  const set = {}; for (const [k, v] of Object.entries(DEF.set)) if (isObj(d.set) && typeof d.set[k] === typeof v) set[k] = d.set[k];
+  if (!ELO[set.elo]) delete set.elo;
+  const day = isObj(d.day) && /^\d{4}-\d{1,2}-\d{1,2}$/.test(d.day.d) ? {d: d.day.d, n: +d.day.n || 0, r: +d.day.r || 0} : {d: '', n: 0};
+  return norm({rep: mapOf(d.rep, flag), mine: mapOf(d.mine, flag), adv: mapOf(d.adv, flag), srs: mapOf(d.srs, nums('due')), st: mapOf(d.st, nums('ok', 'bad')), rate: mapOf(d.rate, nums('v')), day, set});
+}
+function offerImport(text) {
+  try { pending = readBackup(text); } catch { pending = null; $('imp-ask').hidden = true; return impMsg('That doesn’t look like a backup from this trainer.'); }
+  impMsg('');
+  $('imp-sum').textContent = `This backup has ${lineCount(Object.keys(pending.srs).length)}. It replaces the progress here (${lineCount(Object.keys(store.srs).length)}) and your settings.`;
+  $('imp-ask').hidden = false; $('imp-yes').focus();
+}
+$('exp-file').onclick = () => {
+  const a = document.createElement('a'), d = new Date(), p = x => String(x).padStart(2, '0');
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(store)], {type: 'application/json'}));
+  a.download = `chess-openings-${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}.json`;
+  document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+  impMsg(`Exported ${lineCount(Object.keys(store.srs).length)} as ${a.download}.`);
 };
+$('imp-pick').onclick = () => $('imp-file').click();
+$('imp-file').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; if (f.size > 2e7) return impMsg('That file is too big to be a backup.'); offerImport(await f.text()); };
+$('imp-yes').onclick = () => { if (!pending) return; store = {...pending, epoch: Date.now()}; pending = null; $('imp-ask').hidden = true; $('imp-text').value = ''; findTrained(); save(); updateBadge(); renderSettings(); impMsg('Progress imported.'); $('imp-pick').focus(); };
+$('imp-no').onclick = () => { pending = null; $('imp-ask').hidden = true; impMsg('Import cancelled. Nothing changed.'); $('imp-pick').focus(); };
+$('exp-copy').onclick = async () => { try { await navigator.clipboard.writeText(JSON.stringify(store)); impMsg('Copied to clipboard.'); } catch { $('imp-text').value = JSON.stringify(store); impMsg('Copying is blocked here. The backup is in the text box, copy it from there.'); } };
+$('imp-go').onclick = () => offerImport($('imp-text').value);
 let resetArm = 0;
 $('reset').onclick = () => {
-  if (Date.now() - resetArm > 4000) { resetArm = Date.now(); $('imp-msg').textContent = 'Click again to erase all progress and settings.'; return; }
-  store = {...structuredClone(DEF), epoch: Date.now()}; findTrained(); save(); updateBadge(); renderSettings(); $('imp-msg').textContent = 'Progress reset.'; resetArm = 0;
+  if (Date.now() - resetArm > 4000) { resetArm = Date.now(); impMsg('Click again to erase all progress and settings.'); return; }
+  store = {...structuredClone(DEF), epoch: Date.now()}; findTrained(); save(); updateBadge(); renderSettings(); impMsg('Progress reset.'); resetArm = 0;
 };
 addEventListener('hashchange', () => show(location.hash.slice(1)));
 

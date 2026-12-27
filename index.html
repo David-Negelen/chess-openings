@@ -53,7 +53,7 @@ main{padding:20px max(16px,3vw) 40px;max-width:1240px;margin:0 auto}
 
 #v-board{display:grid;grid-template-columns:auto minmax(0,1fr);gap:24px;align-items:start}
 .stage{display:flex;gap:8px}
-.bw{width:min(calc(100vw - 32px - 420px),calc(100vh - 172px),760px);aspect-ratio:1;min-width:280px}
+.bw{width:round(down,min(calc(100vw - 32px - 420px),calc(100vh - 172px),760px),8px);aspect-ratio:1;min-width:280px}
 #board{width:100%;height:100%;border-radius:4px;overflow:hidden;box-shadow:0 2px 14px #0003}
 cg-board{background:repeating-conic-gradient(var(--sqD) 0 25%,var(--sqL) 0 50%) 0 0/25% 25%}
 cg-board square.move-dest{background:radial-gradient(#1f2a3a55 22%,#0000 0)}
@@ -126,12 +126,13 @@ h1{font-size:34px;font-weight:800}h2{font-size:1.17em}
 .pick span{font-size:14px;color:var(--mute);line-height:1.35;display:block}
 .pick:hover{border-color:var(--mute)}.pick[aria-pressed=true]{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 10%,transparent)}
 
-.cat{display:grid;grid-template-columns:210px minmax(0,1fr);gap:28px;align-items:start}
+.cat{display:grid;grid-template-columns:252px minmax(0,1fr);gap:28px;align-items:start}
 #rail{display:flex;flex-direction:column;gap:2px;position:sticky;top:16px}
 #rail button{display:flex;align-items:center;gap:10px;min-height:44px;padding:5px 10px;border:0;border-radius:8px;background:none;text-align:left;font-weight:600;font-size:15px;white-space:nowrap}
 #rail button:hover{background:var(--panel)}#rail button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 #rail .c{margin-left:auto;font-weight:500;font-size:13px;opacity:.65}
-#rail .mini{width:32px;height:32px}
+#rail .mini{width:40px;height:40px}
+#rail .fl{line-height:1.25}#rail small{display:block;font-size:13px;font-weight:500;opacity:.7}
 #rail hr{width:100%;border:0;border-top:1px solid var(--line);margin:6px 0}
 .sd{flex:none;width:13px;height:13px;border-radius:50%;border:2px solid var(--mute);background:#fff}.sd.b{background:#111}
 
@@ -181,7 +182,8 @@ aside:has(.sum) :is(#notes,#moves){display:none}
 .dot{width:12px;height:12px;border-radius:50%;display:inline-block;background:var(--line)}
 .dot.n{background:none;border:2px solid var(--line)}.dot.d0{background:var(--bad)}.dot.d1{background:#e0a82e}.dot.d2{background:color-mix(in srgb,var(--good) 60%,transparent)}.dot.d3{background:var(--good)}
 .card .bar{height:4px}
-#moves:empty{display:none}
+#moves:empty,#notes:empty{display:none}
+#flip .lb{display:none}#flip{padding:8px 12px}
 .meta{font-size:14px;color:var(--mute)}
 .chk input{flex:none}
 .ask{border:1px solid var(--acc);border-radius:8px;padding:12px}.ask p{margin:0 0 10px}
@@ -252,7 +254,7 @@ textarea{min-height:110px;font:13px/1.4 ui-monospace,Menlo,monospace}
  #rail{position:static;flex-direction:row;overflow-x:auto;scrollbar-width:none}#rail::-webkit-scrollbar{display:none}#rail button{flex:none}#rail hr{display:none}
  .opgrid{grid-template-columns:minmax(0,1fr);gap:28px}
  .picks{grid-template-columns:minmax(0,1fr)}
- .bw{width:min(calc(100vw - 32px - 22px),calc(100vh - 150px),640px);min-width:0}
+ .bw{width:round(down,min(calc(100vw - 32px - 22px),calc(100vh - 150px),640px),8px);min-width:0}
 }
 @media(max-width:600px){
  body{padding-bottom:calc(66px + env(safe-area-inset-bottom))}
@@ -283,7 +285,7 @@ textarea{min-height:110px;font:13px/1.4 ui-monospace,Menlo,monospace}
  .ophead .tx{display:contents}.ophead .hd{align-self:center}.ophead .tx>*:not(.hd){grid-column:1/-1}.ophead .btn{width:100%}
  .lvls .t{flex-direction:column}
  #trainbar{padding-top:2px}#tb-back .lb{display:none}#tb-back{font-size:24px;line-height:1;padding:6px 14px 8px 0}#trainbar{align-items:center}
- .stage{margin:0 -16px}.bw{width:min(100vw,calc(100vh - 330px));min-width:0}.stage:has(#evalbar:not([hidden])) .bw{width:min(calc(100vw - 22px),calc(100vh - 330px))}#board{border-radius:0;box-shadow:none}
+ .stage{margin:0 -16px}.bw{width:round(down,min(100vw,calc(100vh - 330px)),8px);min-width:0}.stage:has(#evalbar:not([hidden])) .bw{width:round(down,min(calc(100vw - 22px),calc(100vh - 330px)),8px)}#board{border-radius:0;box-shadow:none}
  #status{font-size:19px;padding:12px 14px}#status.good,#status.bad{padding-left:52px}#status::before{top:10px!important}.cg-wrap coords{font-size:9px}#ctx-learn{order:9}
  body.training{padding-bottom:calc(128px + env(safe-area-inset-bottom))}
  #acts{position:fixed;inset:auto 0 0;z-index:20;padding:10px 16px calc(10px + env(safe-area-inset-bottom));background:var(--bg);border-top:1px solid var(--line)}
@@ -479,8 +481,6 @@ async function pull() {
 
 // ---------- library ----------
 const NOTES = new Map();
-const GROUPS = ['1.e4 e5', '1.e4 c5', '1.e4 e6', '1.e4 c6', '1.e4 d5', '1.e4 d6', '1.e4 g6', '1.e4 Nf6', '1.e4 b6', '1.e4 Nc6', '1.e4 a6', '1.d4 d5', '1.d4 Nf6', '1.d4 f5', '1.d4 e5', '1.d4 e6', '1.d4', '1.c4', '1.Nf3', '1.f4', 'Flank'];
-const gIdx = g => { const i = GROUPS.indexOf(g); return i < 0 ? 99 : i; };
 const grpTxt = g => g.replace(/^1\.\s*/, '');
 const grpMoves = g => /^1\./.test(g) ? grpTxt(g).split(/\s+/) : [];
 const STR = typeof STRENGTH === 'object' ? STRENGTH : {};
@@ -520,11 +520,11 @@ function loadLine(op, l, course) {
   return {key: op.id + (course === 'basic' ? '/' : '/adv/') + l.id, op, name: l.name, w: l.w, sans, course: lv, kind: lv === 'basic' ? 'basic' : (l.kind || 'side'), mistake};
 }
 for (const o of OPENINGS) {
-  const op = {...o, lines: [], ext: {int: [], adv: []}, advAbout: ADV[o.id]?.about || null};
+  const op = {...o, name: o.name.replace(/'/g, '’'), lines: [], ext: {int: [], adv: []}, advAbout: ADV[o.id]?.about || null};
   for (const l of o.lines) { const line = loadLine(op, l, 'basic'); if (line) { op.lines.push(line); LINES.push(line); } }
   for (const l of ADV[o.id]?.lines || []) { const line = loadLine(op, l, 'ext'); if (line) { op.ext[line.course].push(line); LINES.push(line); } }
   const l0 = op.lines[0]?.sans || [], cut = l0.findIndex((m, i) => op.lines.some(l => l.sans[i] !== m));
-  op.start = l0.slice(0, Math.min(cut < 0 ? l0.length : cut, 10));
+  op.start = o.start ? o.start.split(' ') : l0.slice(0, Math.min(cut < 0 ? l0.length : cut, 10));
   OPS.push(op);
 }
 const byKey = new Map(LINES.map(l => [l.key, l]));
@@ -913,8 +913,7 @@ function startReview() {
   S = null; cg.set({fen: 'start', movable: {color: undefined}, lastMove: undefined}); cg.setAutoShapes([]); renderMoves(); renderNotes(); $('evalbar').hidden = true;
   setStatus('good', 'Nothing left for today', 'Practice any opening freely, or come back tomorrow.'); updateCtx();
 }
-const mastery = l => Math.min(srsOf(l)?.reps || 0, 3) / 3;
-const pctLearned = ls => ls.length ? Math.round(ls.reduce((t, l) => t + mastery(l), 0) / ls.length * 100) : 0;
+const pctLearned = ls => ls.length ? Math.round(ls.filter(isLearned).length / ls.length * 100) : 0;
 const stageName = l => { const s = srsOf(l); return !s ? 'New' : s.reps === 0 ? 'Missed last time' : s.reps === 1 ? 'Played once' : s.reps === 2 ? 'Learned' : 'Solid'; };
 const dot = l => { const s = srsOf(l); return `<i class="dot ${!s ? 'n' : 'd' + Math.min(s.reps, 3)}"></i>`; };
 function progLines() {
@@ -993,6 +992,7 @@ function learnGo(i) {
 const actLines = ls => { const on = ls.filter(enabled); return on.length ? on : ls; };
 const lvLines = (o, lv) => lv ? o.ext[lv] : o.lines;
 const lvPct = (o, lv) => pctLearned(actLines(lvLines(o, lv)));
+const lvCount = (o, lv) => { const ls = actLines(lvLines(o, lv)); return `${ls.filter(isLearned).length} of ${ls.length}`; };
 const scopeOf = (o, lv) => o.id + (lv ? ':' + lv : '');
 const LVS = ['', 'int', 'adv'];
 const levelNow = o => LVS.find(lv => lvLines(o, lv).length && lvPct(o, lv) < 80) ?? '';
@@ -1027,24 +1027,33 @@ function renderToday() {
     ops = ops.map(o => [o, opDue(o), opLast(o)]).sort((x, y) => y[2] - x[2] || games(y[0]) - games(x[0]));
     const cut = moreOp[s] ? ops : ops.slice(0, 6);
     return `<div><div class="colh"><h2>${sideName(s)}</h2>${ops.length > 1 ? `<a class="btn sm" href="#practice/${s}">Mix all ${ops.length}</a>` : ''}</div>` + cut.map(([o, d]) => { const lv = levelNow(o);
-      return `<div class="op"><a href="#opening/${esc(o.id)}">${miniBoard(o.start, s === 'b', 'md')}<div class="in"><h3>${esc(o.name)}</h3>${tri(o)}<span class="meta">${lvName(lv)} ${lvPct(o, lv)}%${d ? `<span class="due">${d} due</span>` : ''}</span></div></a><a class="btn sm quiet go" href="#practice/${esc(scopeOf(o, lv))}" aria-label="Practice ${esc(o.name)}">Practice</a></div>`; }).join('') +
+      return `<div class="op"><a href="#opening/${esc(o.id)}">${miniBoard(o.start, s === 'b', 'md')}<div class="in"><h3>${esc(o.name)}</h3>${tri(o)}<span class="meta">${lvName(lv)}: ${lvCount(o, lv)} learned${d ? `<span class="due">${d} due</span>` : ''}</span></div></a><a class="btn sm quiet go" href="#practice/${esc(scopeOf(o, lv))}" aria-label="Practice ${esc(o.name)}">Practice</a></div>`; }).join('') +
       (ops.length > 6 ? `<button class="link" data-more="${s}">${moreOp[s] ? 'Show fewer' : `Show all ${ops.length}`}</button>` : '') + (ops.length ? '' : `<p class="meta">No ${sideName(s)} opening yet. <a class="link" href="#openings">Choose one</a></p>`) + '</div>';
   };
   el.innerHTML = `<div class="hero">${miniBoard(q[0] ? q[0].sans.slice(0, Math.max(show.start.length, 6)) : show.start, show.side === 'b', 'lg')}<div class="tx">${hero}</div></div><div class="cols">${col('w', w)}${col('b', b)}</div>`;
 }
 
+const FAM = {'1.e4 e5': 'Open games', '1.e4 c5': 'Sicilian', '1.e4 e6': 'French', '1.e4 c6': 'Caro-Kann', '1.d4 d5': 'Queen’s pawn', '1.d4 Nf6': 'Indian defences'};
+const REST = {e4: ['Other replies to e4', ['e4']], d4: ['Other replies to d4', ['d4']], flank: ['Flank openings', []]};
+const famsOf = side => {
+  const n = {}; side.forEach(o => n[o.group] = (n[o.group] || 0) + 1);
+  const m = new Map(), key = o => FAM[o.group] && n[o.group] > 3 ? o.group : /^1\.e4/.test(o.group) ? 'e4' : /^1\.d4/.test(o.group) ? 'd4' : 'flank';
+  side.forEach(o => { const k = key(o); if (!m.has(k)) m.set(k, []); m.get(k).push(o); });
+  const order = ['1.e4 e5', '1.e4 c5', '1.e4 e6', '1.e4 c6', 'e4', '1.d4 d5', '1.d4 Nf6', 'd4', 'flank'];
+  return new Map([...m].sort((a, b) => order.indexOf(a[0]) - order.indexOf(b[0])));
+};
 let libSide = 'w', libQ = '', libFam = 'top';
 const isLearnedOp = o => isMine(o) && pctLearned(o.lines.filter(enabled)) >= 40;
 function renderLib() {
-  const q = libQ.trim().toLowerCase(), side = OPS.filter(o => o.side === libSide), groups = [...new Set(side.map(o => o.group))].sort((a, b) => gIdx(a) - gIdx(b));
-  if (!['top', 'learned'].includes(libFam) && !groups.includes(libFam)) libFam = 'top';
+  const q = libQ.trim().toLowerCase().replace(/'/g, '’'), side = OPS.filter(o => o.side === libSide), fams = famsOf(side);
+  if (!['top', 'learned'].includes(libFam) && !fams.has(libFam)) libFam = 'top';
   const nl = side.filter(isLearnedOp).length;
   const btn = (k, label, n) => `<button data-f="${esc(k)}" aria-pressed="${!q && libFam === k}">${label}<span class="c">${n}</span></button>`;
   const rail = $('rail'), x = rail.scrollLeft;
-  rail.innerHTML = btn('top', 'Most played', 12) + btn('learned', '40% learned or more', nl) + '<hr>' + groups.map(g => btn(g, (grpMoves(g).length ? miniBoard(grpMoves(g), libSide === 'b', 'sm') : '') + esc(grpTxt(g)), side.filter(o => o.group === g).length)).join('');
+  rail.innerHTML = btn('top', 'Most played', 12) + btn('learned', '40% learned or more', nl) + '<hr>' + [...fams].map(([g, os]) => btn(g, miniBoard(REST[g] ? REST[g][1] : grpMoves(g), libSide === 'b', 'sm') + `<span class="fl">${esc(REST[g]?.[0] || FAM[g])}${REST[g] ? '' : `<small>${esc(grpTxt(g))}</small>`}</span>`, os.length)).join('');
   rail.scrollLeft = x;
-  const ops = q ? OPS.filter(o => [o.name, o.eco, o.group, ...o.lines.map(l => l.name)].join(' ').toLowerCase().includes(q))
-    : libFam === 'top' ? [...side].sort((a, b) => games(b) - games(a)).slice(0, 12) : libFam === 'learned' ? side.filter(isLearnedOp) : side.filter(o => o.group === libFam).sort((a, b) => games(b) - games(a));
+  const ops = q ? OPS.filter(o => [o.name, o.eco, o.group, ...o.lines.map(l => l.name)].join(' ').toLowerCase().replace(/'/g, '’').includes(q))
+    : libFam === 'top' ? [...side].sort((a, b) => games(b) - games(a)).slice(0, 12) : libFam === 'learned' ? side.filter(isLearnedOp) : [...fams.get(libFam)].sort((a, b) => games(b) - games(a));
   $('lib').innerHTML = ops.length ? '<div class="cards">' + ops.map(o => `<a class="card" href="#opening/${esc(o.id)}">${miniBoard(o.start, o.side === 'b')}<div class="sm-body"><div class="ct">${q ? `<i class="sd ${o.side}" title="${sideName(o.side)}"></i>` : ''}<h2>${esc(o.name)}</h2></div>${strengthRow(o)}${isMine(o) ? tri(o) : ''}</div></a>`).join('') + '</div>'
     : `<div class="empty">${q ? 'No opening matches. Try a shorter name.' : 'No opening at 40% yet. Practice one of yours to see it here.'}</div>`;
 }
@@ -1057,7 +1066,7 @@ function renderOpening() {
   el.innerHTML = `<a class="link" href="#openings">‹ Openings</a>
   <div class="ophead">${miniBoard(o.start, o.side === 'b', 'lg')}<div class="tx"><div class="hd"><h1>${esc(o.name)}</h1><p class="meta" style="margin-top:8px">You play ${sideName(o.side)}. ${esc(o.start.join(' '))}</p></div><p>${esc(o.about.ideas)}</p>${strengthRow(o)}
    <div class="row"><a class="btn pri big" href="#practice/${esc(scopeOf(o, opLv))}">Practice ${lvName(opLv).toLowerCase()} lines</a><button class="btn${mine ? ' quiet' : ''}" id="op-mine">${mine ? 'Remove from my openings' : 'Add to my openings'}</button></div></div></div>
-  <div class="lvls" role="group" aria-label="Level">${LVS.filter(lv => lvLines(o, lv).length).map(lv => `<button data-lv="${lv}" aria-pressed="${lv === opLv}"><span class="t"><span>${lvName(lv)}</span><span class="meta">${lvPct(o, lv)}%</span></span><div class="bar"><span style="width:${lvPct(o, lv)}%"></span></div><span class="meta">${lvLines(o, lv).length} lines</span></button>`).join('')}</div>
+  <div class="lvls" role="group" aria-label="Level">${LVS.filter(lv => lvLines(o, lv).length).map(lv => `<button data-lv="${lv}" aria-pressed="${lv === opLv}"><span class="t">${lvName(lv)}</span><div class="bar"><span style="width:${lvPct(o, lv)}%"></span></div><span class="meta">${lvCount(o, lv)} learned</span></button>`).join('')}</div>
   <div class="opgrid"><div><p class="meta" style="margin:0">Open a line to step through it. Ticked lines come up in your training.</p>${groups.map(([n, g]) => `<div class="lnh"><span>${esc(n)}</span><span>${g.filter(isLearned).length} of ${g.length} learned</span></div>${g.map(row).join('')}`).join('')}</div>
    <div class="side">${opLv && o.advAbout ? `<h2>This level</h2><p>${esc(o.advAbout)}</p>` : ''}<h2>Plans</h2><p>${esc(o.about.plans)}</p><h2>Traps</h2><p>${esc(o.about.traps)}</p></div></div>`;
 }
@@ -1069,7 +1078,7 @@ function renderStats() {
   for (const l of LINES) { const x = srsOf(l); if (x) cnt[Math.min(x.reps, 3)]++; }
   $('st-mix').innerHTML = cnt.some(Boolean) ? `<h2>How well your lines stick</h2><div class="mixb" aria-hidden="true">${cnt.map((c, i) => c ? `<i class="s${i}" style="flex:${c}"></i>` : '').join('')}</div><div class="key">${names.map((t, i) => `<span><i class="dot s${i}"></i>${t} <b>${cnt[i]}</b></span>`).join('')}</div>` : '';
   const ops = OPS.filter(isMine).map(o => [o, opLast(o)]).sort((a, b) => b[1] - a[1]).map(x => x[0]);
-  const cell = (o, lv) => { const ls = lvLines(o, lv); const k = ls.filter(isLearned).length; return `<td><div class="pb"><div class="bar"><span style="width:${ls.length ? k / ls.length * 100 : 0}%"></span></div><span>${k} of ${ls.length}</span></div></td>`; };
+  const cell = (o, lv) => `<td><div class="pb"><div class="bar"><span style="width:${lvPct(o, lv)}%"></span></div><span>${lvCount(o, lv)}</span></div></td>`;
   $('st-box').innerHTML = ops.length ? `<table class="stack"><thead><tr><th>Opening</th><th>Moves right</th><th>Basic</th><th>Intermediate</th><th>Advanced</th><th>Due</th></tr></thead><tbody>${ops.map(o => { const s = store.st[o.id], m = s ? s.ok + s.bad : 0, p = m ? Math.round(s.ok / m * 100) : 0;
     return `<tr><td><a class="stl" href="#opening/${esc(o.id)}"><i class="sd ${o.side}" title="${sideName(o.side)}"></i>${esc(o.name)}</a></td><td>${m ? p + '%' : '–'}</td>${LVS.map(lv => cell(o, lv)).join('')}<td>${opDue(o) || '–'}</td></tr>`; }).join('')}</tbody></table>` : '<div class="empty">Your openings show up here once you add one. <a class="link" href="#openings">Browse openings</a></div>';
 }

@@ -74,7 +74,7 @@ lines:[
 ]},
 
 
-{id:'london', name:'London System', eco:'D02, A46', side:'w', group:'1.d4',
+{id:'london', name:'London System', eco:'D02, A46', side:'w', group:'1.d4 d5', start:'d4 d5 Bf4',
 about:{ideas:'Bf4 comes out before e3, then a pyramid of pawns on c3, d4 and e3. It is almost the same setup against everything, so there is little theory.',
 plans:'Bf4, e3, Nf3, Bd3, Nbd2, c3, O-O. Then Ne5 backed by f4 for a kingside attack, or a central e4 break. When ...Bd6 challenges the bishop, keep it with Bg3.',
 traps:'Watch ...Qb6 hitting b2. When Black grabs on b2 too early, Nb5 or Rb1 can trap the queen.'},
